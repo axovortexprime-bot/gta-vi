@@ -3,7 +3,7 @@
   "short_name": "GTA VI",
   "start_url": "index.html",
   "display": "fullscreen",
-  "orientation": "portrait",
+  "orientation": "landscape",
   "background_color": "#000000",
   "theme_color": "#000000",
   "icons": [
