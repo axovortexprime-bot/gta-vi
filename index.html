@@ -1,6 +1,11 @@
   <div id="debug-msg" style="position:fixed;top:12px;left:12px;z-index:30;color:#ff5252;font-size:13px;font-family:monospace;"></div>
 
-  <script src="https://youtube.com"></script>
+   <script>
+    const ytTag = document.createElement('script');
+    ytTag.src = 'https://youtube.com' + '/iframe_api';
+    document.head.appendChild(ytTag);
+  </script>
+
   <script>
     let player;
     let lagStarted = false;
