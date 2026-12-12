@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>GTA VI</title>
+  <link rel="manifest" href="manifest.json" />
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Roboto, Arial, sans-serif; user-select: none; }
+    body, html { width: 100%; height: 100%; background: #000; overflow: hidden; color: #fff; }
+    
+    /* Imaginea de Loading Screen */
+    #bg {
+      position: fixed; inset: 0; width: 100%; height: 100%;
+      object-fit: cover; z-index: 1; transition: filter 0.6s ease;
+    }
+
+    /* Bara de jos la Loading */
+    #loader-ui {
+      position: fixed; bottom: 32px; left: 24px; right: 24px;
+      display: flex; justify-content: space-between; align-items: center; z-index: 2;
+    }
+    .loader-text { font-size: 15px; font-weight: 600; text-shadow: 0 2px 8px rgba(0,0,0,0.9); letter-spacing: 0.5px; }
+    .spinner {
+      width: 32px; height: 32px; border: 3px solid rgba(255,255,255,0.2);
+      border-top-color: #ff4081; border-radius: 50%; animation: spin 0.85s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Meniul Principal GTA VI (Servere & Moduri) */
+    #menu {
+      display: none; position: fixed; inset: 0; z-index: 3;
+      background: linear-gradient(180deg, rgba(0,0,0,0.55) 0%, rgba(10,10,16,0.92) 100%);
+      flex-direction: column; justify-content: space-between; padding: 40px 22px 30px;
+    }
+    .top-bar { display: flex; justify-content: space-between; align-items: center; }
+    .badge { background: rgba(255,64,129,0.2); border: 1px solid #ff4081; color: #ff80ab; padding: 4px 10px; border-radius: 4px; font-size: 11px; font-weight: bold; }
+    .version { font-size: 12px; color: #aaa; }
+
+    .menu-title { font-size: 26px; font-weight: 800; letter-spacing: 1.5px; margin-bottom: 6px; text-transform: uppercase; }
+    .menu-sub { font-size: 13px; color: #bbb; margin-bottom: 18px; }
+
+    .server-list { display: flex; flex-direction: column; gap: 12px; }
+    .card {
+      background: rgba(255,255,255,0.08); backdrop-filter: blur(8px);
+      border: 1px solid rgba(255,255,255,0.18); border-radius: 10px;
+      padding: 15px 16px; display: flex; justify-content: space-between; align-items: center;
+    }
+    .card:active { background: #ff4081; border-color: #ff4081; transform: scale(0.98); }
+    .card-info h4 { font-size: 16px; font-weight: 700; margin-bottom: 3px; }
+    .card-info span { font-size: 12px; color: #ccc; }
+    .status { text-align: right; }
+    .players { font-size: 13px; font-weight: bold; color: #4caf50; display: block; }
+    .ping { font-size: 11px; color: #aaa; }
+
+    /* Ecran conectare scurta inainte de crash */
+    #connecting {
+      display: none; position: fixed; inset: 0; z-index: 8;
+      background: rgba(0,0,0,0.88); flex-direction: column;
+      align-items: center; justify-content: center; gap: 16px;
+    }
+
+    /* Eroarea RAGE Engine (Crash) */
+    #crash-modal {
+      display: none; position: fixed; inset: 0; z-index: 10;
+      background: rgba(0,0,0,0.85); align-items: center; justify-content: center; padding: 24px;
+    }
+    .dialog {
+      background: #1c1c1e; border: 1px solid #333; border-radius: 14px;
+      padding: 22px; width: 100%; max-width: 340px; box-shadow: 0 12px 35px rgba(0,0,0,0.9);
+    }
+    .dialog h3 { font-size: 17px; margin-bottom: 10px; color: #ff5252; }
+    .dialog p { font-size: 13px; color: #d0d0d0; line-height: 1.45; margin-bottom: 18px; }
+    .dialog button {
+      width: 100%; padding: 12px; background: #2c2c2e; color: #fff;
+      border: 1px solid #444; border-radius: 8px; font-weight: bold; font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <img id="bg" src="loading.jpg" alt="GTA VI" />
+
+  <div id="loader-ui">
+    <span class="loader-text" id="status-txt">Initializing RAGE Engine...</span>
+    <div class="spinner"></div>
+  </div>
+
+  <div id="menu">
+    <div class="top-bar">
+      <span class="badge">MOBILE BETA • EARLY ACCESS</span>
+      <span class="version">v1.04.2 (210.5 GB)</span>
+    </div>
+
+    <div>
+      <div class="menu-title">Select Session</div>
+      <div class="menu-sub">Choose a mode or Vice City dedicated server</div>
+
+      <div class="server-list">
+        <div class="card" onclick="joinServer('Story Mode - Leonida')">
+          <div class="card-info">
+            <h4>Story Mode</h4>
+            <span>Singleplayer • Prologue (Lucia & Jason)</span>
+          </div>
+          <div class="status">
+            <span class="players">READY</span>
+            <span class="ping">Local</span>
+          </div>
+        </div>
+
+        <div class="card" onclick="joinServer('Vice City Official #01')">
+          <div class="card-info">
+            <h4>Vice City Official #01</h4>
+            <span>GTA Online • Freemode Session</span>
+          </div>
+          <div class="status">
+            <span class="players">63 / 64</span>
+            <span class="ping">24 ms</span>
+          </div>
+        </div>
+
+        <div class="card" onclick="joinServer('Leonida RP [4K RayTracing]')">
+          <div class="card-info">
+            <h4>Leonida RP [Ultra RT]</h4>
+            <span>Custom Roleplay • High Texture Pack</span>
+          </div>
+          <div class="status">
+            <span class="players">127 / 128</span>
+            <span class="ping">31 ms</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="connecting">
+    <div class="spinner"></div>
+    <span id="conn-text" style="font-size:14px; font-weight:600;">Joining Session...</span>
+  </div>
+
+  <div id="crash-modal">
+    <div class="dialog">
+      <h3>RAGE Engine Fatal Error</h3>
+      <p><strong>ERR_GFX_D3D_INIT (0x887A0006)</strong><br><br>Hardware Ray-Tracing &amp; Nanite Mesh Shader allocation failed. Your mobile GPU lacks the required 16GB GDDR6 VRAM to render world assets.</p>
+      <button onclick="window.close(); document.body.innerHTML='';">Close app</button>
+    </div>
+  </div>
+
+  <script>
+    // Schimba textul pe loading screen ca sa para super real
+    setTimeout(() => {
+      document.getElementById('status-txt').innerText = 'Loading Leonida World Assets...';
+    }, 2000);
+
+    // Dupa 4.5 secunde intra in meniul cu servere
+    setTimeout(() => {
+      document.getElementById('loader-ui').style.display = 'none';
+      document.getElementById('bg').style.filter = 'brightness(0.45) blur(3px)';
+      document.getElementById('menu').style.display = 'flex';
+    }, 4500);
+
+    // Cand apasa pe un server, incearca sa se conecteze 1.5 secunde si apoi crapa
+    function joinServer(name) {
+      document.getElementById('conn-text').innerText = 'Connecting to ' + name + '...';
+      document.getElementById('connecting').style.display = 'flex';
+      setTimeout(() => {
+        document.getElementById('connecting').style.display = 'none';
+        document.getElementById('crash-modal').style.display = 'flex';
+      }, 1500);
+    }
+  </script>
+</body>
+</html>
