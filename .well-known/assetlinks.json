@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "io.github.axovortexprime_bot.twa",
+    "sha256_cert_fingerprints": ["25:FF:98:A1:33:46:3F:23:2D:B5:AB:EF:62:98:3F:E5:38:A8:92:7C:1F:56:A7:6A:3A:2F:CD:B7:AC:C2:D3:F1"]
+  }
+}]
