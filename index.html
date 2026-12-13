@@ -10,7 +10,7 @@
     #wrap{position:fixed;inset:0;background:#000}
     #vid{width:100%;height:100%;object-fit:cover;pointer-events:none}
     #shield{position:fixed;inset:0;z-index:5}
-    #err{display:none;position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.8);align-items:center;justify-content:center;padding:20px}
+    #err{display:none;position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.82);align-items:center;justify-content:center;padding:20px}
     .box{background:#141418;border:1px solid #3a3a44;border-radius:6px;max-width:440px;width:100%;padding:18px}
     .box h3{color:#ff4d4d;font-size:15px;margin-bottom:10px}
     .box p{font-size:13px;color:#ddd;line-height:1.45}
@@ -20,7 +20,7 @@
 </head>
 <body>
   <div id="wrap">
-    <video id="vid" src="loading.mp4" playsinline autoplay muted></video>
+    <video id="vid" src="loading.mp4" playsinline autoplay></video>
     <audio id="aud" src="audio.webm" preload="auto"></audio>
   </div>
   <div id="shield"></div>
@@ -37,14 +37,30 @@
     const vid = document.getElementById('vid'), aud = document.getElementById('aud');
     let lag = false, dead = false;
 
-    function unlockSound() {
-      if (dead) return;
-      aud.currentTime = vid.currentTime;
-      aud.play().catch(() => {});
+    function boot() {
+      vid.muted = false;
+      aud.muted = false;
+      Promise.all([vid.play(), aud.play()]).catch(() => {
+        vid.muted = true;
+        vid.play();
+      });
     }
-    document.addEventListener('pointerdown', unlockSound);
-    document.addEventListener('touchstart', unlockSound);
-    document.addEventListener('click', unlockSound);
+    window.addEventListener('load', boot);
+
+    function forceLockAndSound() {
+      if (dead) return;
+      vid.muted = false;
+      aud.muted = false;
+      if (vid.paused) vid.play();
+      if (aud.paused) { aud.currentTime = vid.currentTime; aud.play().catch(() => {}); }
+      if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      }
+      if (screen.orientation && screen.orientation.lock) {
+        screen.orientation.lock('landscape').catch(() => {});
+      }
+    }
+    ['pointerdown', 'touchstart', 'click'].forEach(e => document.addEventListener(e, forceLockAndSound, { passive: true }));
 
     vid.addEventListener('timeupdate', () => {
       if (dead) return;
