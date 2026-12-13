@@ -16,6 +16,15 @@
     .box p{font-size:13px;color:#ddd;line-height:1.45}
     .code{background:#0a0a0d;border:1px solid #282830;padding:10px;margin:10px 0;font:11px monospace;color:#ff8a80}
     .box button{float:right;margin-top:8px;padding:8px 22px;background:#2c2c35;color:#fff;border:1px solid #4a4a56;border-radius:4px;font-weight:700}
+
+    /* Forces sideways game view even when phone is held upright */
+    @media screen and (orientation: portrait) {
+      #wrap, #err {
+        width: 100vh; height: 100vw;
+        top: 50%; left: 50%; right: auto; bottom: auto;
+        transform: translate(-50%, -50%) rotate(90deg);
+      }
+    }
   </style>
 </head>
 <body>
