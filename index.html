@@ -6,11 +6,11 @@
   <link rel="manifest" href="manifest.json">
   <style>
     *{margin:0;padding:0;box-sizing:border-box;user-select:none;-webkit-user-select:none}
-    html,body{position:fixed;inset:0;width:100vw;height:100dvh;background:#000;overflow:hidden;font-family:Arial,sans-serif;color:#fff}
-    #wrap{position:fixed;inset:0;width:100vw;height:100dvh;background:#000}
-    #vid{position:fixed;inset:0;width:100vw;height:100dvh;object-fit:cover;pointer-events:none}
+    html,body{position:fixed;inset:0;width:100vw;height:100vh;background:#000;overflow:hidden;font-family:Arial,sans-serif;color:#fff}
+    #wrap{position:fixed;inset:0;width:100vw;height:100vh;background:#000}
+    #vid{position:fixed;inset:0;width:100vw;height:100vh;object-fit:cover;pointer-events:none}
     #shield{position:fixed;inset:0;z-index:5}
-    #err{display:none;position:fixed;inset:0;width:100vw;height:100dvh;z-index:20;background:rgba(0,0,0,.85);align-items:center;justify-content:center;padding:20px}
+    #err{display:none;position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.85);align-items:center;justify-content:center;padding:20px}
     .box{background:#121316;border:1px solid #2b2e36;border-radius:8px;max-width:440px;width:100%;padding:20px}
     .box h3{color:#f3f4f6;font-size:15px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center}
     .box h3 span{color:#9ca3af;font-family:monospace;font-size:13px}
@@ -36,12 +36,7 @@
   </div>
   <script>
     const vid = document.getElementById('vid'), aud = document.getElementById('aud');
-    let dead = false;
-    const openedAt = Date.now();
-
-    // Hard wall-clock timers: lag at 1:05 (65,000ms), crash at 1:07 (67,000ms) no matter what
-    setTimeout(() => { if (!dead) startLag(); }, 65000);
-    setTimeout(() => { if (!dead) { dead = true; crash(); } }, 67000);
+    let lag = false, dead = false, startTime = Date.now();
 
     function enterFull() {
       const el = document.documentElement;
@@ -52,6 +47,7 @@
     }
 
     function boot() {
+      startTime = Date.now();
       enterFull();
       vid.muted = false;
       aud.muted = false;
@@ -72,11 +68,20 @@
     }
     ['pointerdown', 'touchstart', 'click'].forEach(e => document.addEventListener(e, unlock, { passive: true }));
 
+    // Real-time clock check: starts lagging at 1:05 (65s) and crashes at 1:07 (67s)
+    const clock = setInterval(() => {
+      if (dead) return;
+      const elapsed = (Date.now() - startTime) / 1000;
+      if (!aud.paused && Math.abs(aud.currentTime - vid.currentTime) > 0.3) aud.currentTime = vid.currentTime;
+      if (elapsed >= 65 && !lag) { lag = true; startLag(); }
+      if (elapsed >= 67) { dead = true; clearInterval(clock); crash(); }
+    }, 150);
+
     function startLag() {
       const wrap = document.getElementById('wrap');
       (function step() {
         if (dead) return;
-        const p = Math.min(1, Math.max(0, ((Date.now() - openedAt) - 65000) / 2000));
+        const p = Math.min(1, Math.max(0, ((Date.now() - startTime) / 1000 - 65) / 2));
         vid.playbackRate = aud.playbackRate = Math.max(0.15, 0.7 - p * 0.55);
         vid.pause(); aud.pause();
         wrap.style.transform = `translate(${(Math.random()-.5)*p*8}px,${(Math.random()-.5)*p*8}px)`;
