@@ -2,24 +2,26 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>GTA VI</title>
   <link rel="manifest" href="manifest.json" />
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; -webkit-user-select: none; }
-    html, body { width: 100%; height: 100%; background: #000; overflow: hidden; font-family: 'Segoe UI', Roboto, Arial, sans-serif; color: #fff; }
+    html, body {
+      width: 100%; height: 100%; background: #000; overflow: hidden;
+      font-family: 'Segoe UI', Roboto, Arial, sans-serif; color: #fff;
+    }
     #wrap { position: fixed; inset: 0; background: #000; overflow: hidden; }
-    #player {
-      position: absolute; top: 50%; left: 50%;
-      width: 115vw; height: 115vh;
-      transform: translate(-50%, -50%);
+    #vid {
+      width: 100%; height: 100%; object-fit: cover;
       pointer-events: none;
     }
     #shield { position: fixed; inset: 0; z-index: 5; background: transparent; }
-    #msg { position: fixed; top: 10px; left: 10px; z-index: 30; color: #ff5252; font: 12px monospace; }
+
+    /* RAGE Engine Fatal Error Dialog */
     #err {
       display: none; position: fixed; inset: 0; z-index: 20;
-      background: rgba(0, 0, 0, 0.82); align-items: center; justify-content: center; padding: 20px;
+      background: rgba(0, 0, 0, 0.78); align-items: center; justify-content: center; padding: 20px;
     }
     .box {
       background: #141418; border: 1px solid #3a3a44; border-radius: 6px;
@@ -39,9 +41,12 @@
   </style>
 </head>
 <body>
-  <div id="wrap"><div id="player"></div></div>
+  <div id="wrap">
+    <video id="vid" src="loading.mp4" playsinline preload="auto"></video>
+    <audio id="aud" src="audio.webm" preload="auto"></audio>
+  </div>
+
   <div id="shield"></div>
-  <div id="msg"></div>
 
   <div id="err">
     <div class="box">
@@ -58,87 +63,102 @@
   </div>
 
   <script>
-    const ytTag = document.createElement('script');
-    ytTag.src = 'https://youtube.com' + '/iframe_api';
-    document.head.appendChild(ytTag);
+    const vid = document.getElementById('vid');
+    const aud = document.getElementById('aud');
+    let lagStarted = false;
+    let crashed = false;
 
-    let player, lagStarted = false, crashed = false;
-
-    function onYouTubeIframeAPIReady() {
-      player = new YT.Player('player', {
-        videoId: 'l4ukT5Ie-Go',
-        playerVars: {
-          autoplay: 1, mute: 1, controls: 0, disablekb: 1,
-          fs: 0, iv_load_policy: 3, modestbranding: 1, playsinline: 1, rel: 0
-        },
-        events: {
-          onReady: (e) => {
-            e.target.playVideo();
-            setTimeout(() => { e.target.unMute(); e.target.setVolume(100); }, 300);
-            monitorPlayback();
-          },
-          onError: (e) => {
-            document.getElementById('msg').innerText = 'YT Error ' + e.data + ' (Embed blocked by uploader)';
-          }
-        }
+    function startMedia() {
+      vid.play().then(() => {
+        aud.currentTime = vid.currentTime;
+        aud.play().catch(() => {});
+      }).catch(() => {
+        // Fallback if browser blocks unmuted autoplay on initial load
+        vid.muted = true;
+        vid.play();
       });
     }
 
-    function monitorPlayback() {
-      const timer = setInterval(() => {
-        if (!player || !player.getCurrentTime || crashed) return;
-        const t = player.getCurrentTime();
+    window.addEventListener('load', startMedia);
 
-        if (t >= 67 && !lagStarted) {
-          lagStarted = true;
-          startLag();
-        }
-        if (t >= 77 && !crashed) {
-          crashed = true;
-          clearInterval(timer);
-          showCrash();
-        }
-      }, 200);
-    }
+    // Unmute & sync audio on any screen touch if mobile browser required gesture
+    document.getElementById('shield').addEventListener('pointerdown', () => {
+      if (crashed) return;
+      vid.muted = false;
+      if (vid.paused) vid.play();
+      if (aud.paused) {
+        aud.currentTime = vid.currentTime;
+        aud.play().catch(() => {});
+      }
+    });
 
-    function startLag() {
+    vid.addEventListener('timeupdate', () => {
+      if (crashed) return;
+      const t = vid.currentTime;
+
+      // Start progressive GPU lag at 1 min 07 sec (67.0s)
+      if (t >= 67 && !lagStarted) {
+        lagStarted = true;
+        startProgressiveLag();
+      }
+
+      // Trigger fatal RAGE Engine crash at 1 min 15.5 sec (or end of video)
+      if (t >= 75.5 && !crashed) {
+        crashed = true;
+        triggerCrash();
+      }
+    });
+
+    vid.addEventListener('ended', () => {
+      if (!crashed) {
+        crashed = true;
+        triggerCrash();
+      }
+    });
+
+    function startProgressiveLag() {
       const wrap = document.getElementById('wrap');
-      function step() {
-        if (crashed) return;
-        const intensity = Math.min(1, Math.max(0, (player.getCurrentTime() - 67) / 10));
-        player.pauseVideo();
 
-        if (intensity > 0.4) {
-          const j = (Math.random() - 0.5) * (intensity * 6);
+      function lagStep() {
+        if (crashed) return;
+        const t = vid.currentTime;
+        const intensity = Math.min(1, Math.max(0, (t - 67) / 8.5));
+
+        // Slow down playback rate & stutter frames cleanly (zero pause icons!)
+        const rate = Math.max(0.15, 0.7 - intensity * 0.55);
+        vid.playbackRate = rate;
+        aud.playbackRate = rate;
+
+        vid.pause();
+        aud.pause();
+
+        if (intensity > 0.35) {
+          const j = (Math.random() - 0.5) * (intensity * 8);
           wrap.style.transform = `translate(${j}px, ${-j}px)`;
         }
 
-        const freezeMs = 90 + Math.floor(intensity * 560);
-        const playMs = Math.max(55, 260 - Math.floor(intensity * 205));
+        const freezeMs = 80 + Math.floor(intensity * 520);
+        const playMs = Math.max(50, 240 - Math.floor(intensity * 190));
 
         setTimeout(() => {
           if (crashed) return;
           wrap.style.transform = 'translate(0, 0)';
-          player.playVideo();
-          setTimeout(step, playMs);
+          aud.currentTime = vid.currentTime;
+          vid.play();
+          aud.play().catch(() => {});
+          setTimeout(lagStep, playMs);
         }, freezeMs);
       }
-      step();
+
+      lagStep();
     }
 
-    function showCrash() {
-      player.pauseVideo();
+    function triggerCrash() {
+      vid.pause();
+      aud.pause();
       document.getElementById('wrap').style.filter = 'brightness(0.55) contrast(1.15)';
       document.getElementById('err').style.display = 'flex';
     }
-
-    document.getElementById('shield').addEventListener('pointerdown', () => {
-      if (player && !crashed) {
-        player.unMute();
-        player.setVolume(100);
-        player.playVideo();
-      }
-    });
   </script>
 </body>
 </html>
