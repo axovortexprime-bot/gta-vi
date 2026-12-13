@@ -69,11 +69,12 @@
     let crashed = false;
 
     function startMedia() {
-      vid.play().then(() => {
-        aud.currentTime = vid.currentTime;
-        aud.play().catch(() => {});
-      }).catch(() => {
-        // Fallback if browser blocks unmuted autoplay on initial load
+      vid.muted = false;
+      aud.muted = false;
+      vid.volume = 1.0;
+      aud.volume = 1.0;
+
+      Promise.all([vid.play(), aud.play()]).catch(() => {
         vid.muted = true;
         vid.play();
       });
@@ -81,28 +82,28 @@
 
     window.addEventListener('load', startMedia);
 
-    // Unmute & sync audio on any screen touch if mobile browser required gesture
-    document.getElementById('shield').addEventListener('pointerdown', () => {
-      if (crashed) return;
-      vid.muted = false;
-      if (vid.paused) vid.play();
-      if (aud.paused) {
-        aud.currentTime = vid.currentTime;
-        aud.play().catch(() => {});
-      }
+    ['pointerdown', 'touchstart', 'click'].forEach(evt => {
+      document.addEventListener(evt, () => {
+        if (crashed) return;
+        vid.muted = false;
+        aud.muted = false;
+        if (vid.paused) vid.play();
+        if (aud.paused) {
+          aud.currentTime = vid.currentTime;
+          aud.play().catch(() => {});
+        }
+      }, { passive: true });
     });
 
     vid.addEventListener('timeupdate', () => {
       if (crashed) return;
       const t = vid.currentTime;
 
-      // Start progressive GPU lag at 1 min 07 sec (67.0s)
       if (t >= 67 && !lagStarted) {
         lagStarted = true;
         startProgressiveLag();
       }
 
-      // Trigger fatal RAGE Engine crash at 1 min 15.5 sec (or end of video)
       if (t >= 75.5 && !crashed) {
         crashed = true;
         triggerCrash();
@@ -124,7 +125,6 @@
         const t = vid.currentTime;
         const intensity = Math.min(1, Math.max(0, (t - 67) / 8.5));
 
-        // Slow down playback rate & stutter frames cleanly (zero pause icons!)
         const rate = Math.max(0.15, 0.7 - intensity * 0.55);
         vid.playbackRate = rate;
         aud.playbackRate = rate;
