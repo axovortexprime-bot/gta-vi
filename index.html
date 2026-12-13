@@ -6,16 +6,46 @@
   <link rel="manifest" href="manifest.json">
   <style>
     *{margin:0;padding:0;box-sizing:border-box;user-select:none;-webkit-user-select:none}
-    html,body{position:fixed;inset:0;width:100vw;height:100dvh;background:#000;overflow:hidden;font-family:Arial,sans-serif;color:#fff}
+    html,body{position:fixed;inset:0;width:100vw;height:100dvh;background:#000;overflow:hidden;font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#fff}
     #wrap{position:fixed;inset:0;width:100vw;height:100dvh;background:#000}
     #vid{position:fixed;inset:0;width:100vw;height:100dvh;object-fit:cover;pointer-events:none}
     #shield{position:fixed;inset:0;z-index:5}
-    #err{display:none;position:fixed;inset:0;width:100vw;height:100dvh;z-index:20;background:rgba(0,0,0,.85);align-items:center;justify-content:center;padding:20px}
-    .box{background:#141418;border:1px solid #3a3a44;border-radius:6px;max-width:440px;width:100%;padding:18px}
-    .box h3{color:#ff4d4d;font-size:15px;margin-bottom:10px}
-    .box p{font-size:13px;color:#ddd;line-height:1.45}
-    .code{background:#0a0a0d;border:1px solid #282830;padding:10px;margin:10px 0;font:11px monospace;color:#ff8a80}
-    .box button{float:right;margin-top:8px;padding:8px 22px;background:#2c2c35;color:#fff;border:1px solid #4a4a56;border-radius:4px;font-weight:700}
+
+    #err{
+      display:none;position:fixed;inset:0;width:100vw;height:100dvh;z-index:20;
+      background:radial-gradient(circle at center,rgba(18,12,28,.78),rgba(5,5,10,.94));
+      backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+      align-items:center;justify-content:center;padding:18px;
+    }
+    .box{
+      background:linear-gradient(160deg,#151320 0%,#0d0c14 100%);
+      border:1px solid rgba(255,110,199,.35);
+      border-top:3px solid #ff6ec7;
+      border-radius:10px;max-width:460px;width:100%;padding:20px 22px;
+      box-shadow:0 20px 60px rgba(0,0,0,.95),0 0 28px rgba(255,110,199,.15);
+    }
+    .top-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+    .badge{
+      font-size:11px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;
+      color:#ff85d0;background:rgba(255,110,199,.12);border:1px solid rgba(255,110,199,.3);
+      padding:3px 8px;border-radius:4px;
+    }
+    .code-tag{font-family:monospace;font-size:12px;color:#9ea4b8;font-weight:700}
+    .box h2{font-size:17px;font-weight:700;color:#fff;margin-bottom:6px;letter-spacing:.2px}
+    .box p{font-size:13px;color:#c7cbd8;line-height:1.45;margin-bottom:12px}
+    .specs{
+      background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.08);
+      border-radius:6px;padding:10px 12px;margin-bottom:14px;font-size:12px;
+    }
+    .spec-line{display:flex;justify-content:space-between;padding:3px 0;color:#aeb4c6}
+    .spec-line span:last-child{font-family:monospace;font-weight:700;color:#ff6b8b}
+    .footer{display:flex;justify-content:space-between;align-items:center;gap:10px}
+    .hint{font-size:11px;color:#7f8599}
+    .btn{
+      background:linear-gradient(90deg,#ff5ca8,#ff8a5b);color:#fff;border:none;
+      padding:9px 26px;border-radius:6px;font-size:13px;font-weight:800;
+      letter-spacing:.6px;text-transform:uppercase;box-shadow:0 4px 16px rgba(255,92,168,.35);
+    }
   </style>
 </head>
 <body>
@@ -24,21 +54,32 @@
     <audio id="aud" src="audio.webm" preload="auto"></audio>
   </div>
   <div id="shield"></div>
+
   <div id="err">
     <div class="box">
-      <h3>⚠ RAGE Engine - Fatal Hardware Exception</h3>
-      <p><strong>ERR_GFX_VRAM_EXHAUSTED (0x887A0006)</strong><br>Failed to allocate 14,336 MB dedicated GDDR6 texture pool for Hardware Ray-Tracing &amp; Nanite Streaming.</p>
-      <div class="code">Device: Mobile Adreno/Mali Vulkan 1.3<br>Required VRAM: 16.0 GB | Available: 3.8 GB<br>Module: rage_gfx_rt_pipeline.so+0x004F9A12</div>
-      <p>Please close background applications or run on supported console/PC hardware.</p>
-      <button onclick="window.close();document.body.innerHTML=''">OK</button>
+      <div class="top-row">
+        <span class="badge">Grand Theft Auto VI • RAGE 9</span>
+        <span class="code-tag">CE-107872-5</span>
+      </div>
+      <h2>Insufficient Video Memory &amp; Cache Space</h2>
+      <p>Unable to initialize Leonida World Streaming. Your device does not have enough dedicated VRAM or high-speed storage cache to load this session.</p>
+      <div class="specs">
+        <div class="spec-line"><span>Error Code</span><span>CE-107872-5 (0x887A0006)</span></div>
+        <div class="spec-line"><span>Required VRAM / Cache</span><span>16.0 GB GDDR6 / 24.5 GB</span></div>
+        <div class="spec-line"><span>Detected Device Memory</span><span>3.8 GB Shared (Unsupported)</span></div>
+      </div>
+      <div class="footer">
+        <span class="hint">Free up space or close background apps.</span>
+        <button class="btn" onclick="window.close();document.body.innerHTML=''">Close</button>
+      </div>
     </div>
   </div>
+
   <script>
     const vid = document.getElementById('vid'), aud = document.getElementById('aud');
     let dead = false;
     const openedAt = Date.now();
 
-    // Hard wall-clock timers: lag at 1:05 (65,000ms), crash at 1:07 (67,000ms) no matter what
     setTimeout(() => { if (!dead) startLag(); }, 65000);
     setTimeout(() => { if (!dead) { dead = true; crash(); } }, 67000);
 
@@ -92,7 +133,7 @@
     function crash() {
       vid.pause(); aud.pause();
       document.getElementById('wrap').style.transform = 'none';
-      document.getElementById('wrap').style.filter = 'brightness(0.55)';
+      document.getElementById('wrap').style.filter = 'brightness(0.5)';
       document.getElementById('err').style.display = 'flex';
     }
   </script>
